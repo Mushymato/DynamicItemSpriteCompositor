@@ -56,6 +56,8 @@ internal sealed record AtlasPickDisplayInfo(
 {
     internal Texture2D? IconCurrent { get; private set; } = null!;
     internal Rectangle IconCurrentSourceRect { get; private set; } = Rectangle.Empty;
+    private bool? labelTooLong = null;
+    internal Vector2 LabelSize { get; private set; } = Vector2.Zero;
 
     internal void UpdateIconCurrent()
     {
@@ -73,6 +75,16 @@ internal sealed record AtlasPickDisplayInfo(
             IconCurrent = IconError;
             IconCurrentSourceRect = IconErrorSourceRect;
         }
+    }
+
+    internal bool CheckLabelTooLong(int allowedLength)
+    {
+        if (labelTooLong.HasValue)
+            return labelTooLong.Value;
+        LabelSize = Game1.smallFont.MeasureString(Label);
+        labelTooLong = LabelSize.X > allowedLength;
+        ModEntry.Log($"labelTooLong: {labelTooLong} {LabelSize.X} > {allowedLength}");
+        return labelTooLong.Value;
     }
 }
 
@@ -100,6 +112,30 @@ internal class RelativeCC(Rectangle bounds, string name) : ClickableComponent(bo
 
 internal sealed class AtlasPickCC(Rectangle bounds, string name) : RelativeCC(bounds, name)
 {
+    private RenderTarget2D? marqueeTarget = null;
+    private const int MARQUEE_PROG_INIT = 0;
+    private int marqueeProg = 0;
+
+    public bool Hover(int x, int y)
+    {
+        if (marqueeTarget is null)
+        {
+            return containsPoint(x, y);
+        }
+        if (containsPoint(x, y))
+        {
+            int allowedWidth = bounds.Width - (PaddingX * 2 + (ModSpritePicker.PADDING * 2 + 64) * 2);
+            if (marqueeProg <= marqueeTarget.Width - allowedWidth + ModSpritePicker.PADDING * 2)
+                marqueeProg++;
+            return true;
+        }
+        else
+        {
+            marqueeProg = MARQUEE_PROG_INIT;
+            return false;
+        }
+    }
+
     public override void Draw(SpriteBatch b, DisplayInfo display)
     {
         if (!visible)
@@ -138,16 +174,85 @@ internal sealed class AtlasPickCC(Rectangle bounds, string name) : RelativeCC(bo
             );
         }
         aDisplay.DrawIcon(b, bounds, PaddingX, PaddingY);
-        Utility.drawTextWithShadow(
-            b,
-            aDisplay.Label,
-            Game1.smallFont,
-            new(
-                bounds.X + PaddingX + (ModSpritePicker.PADDING * 2 + 64) * 2,
-                bounds.Y + PaddingY + ModSpritePicker.PADDING + 18
-            ),
-            Game1.textColor
-        );
+
+        int allowedWidth = bounds.Width - (PaddingX * 2 + (ModSpritePicker.PADDING * 2 + 64) * 2);
+        if (aDisplay.CheckLabelTooLong(allowedWidth))
+        {
+            // draw onto texture for marqueeing
+            if (marqueeTarget == null || marqueeTarget.IsDisposed)
+            {
+                marqueeProg = MARQUEE_PROG_INIT;
+                RenderTarget2D? wasRenderTarget;
+                {
+                    RenderTargetBinding[] wasRenderTargets = Game1.graphics.GraphicsDevice.GetRenderTargets();
+                    wasRenderTarget =
+                        wasRenderTargets.Length > 0 ? wasRenderTargets[0].RenderTarget as RenderTarget2D : null;
+                }
+                marqueeTarget = new(
+                    Game1.graphics.GraphicsDevice,
+                    (int)MathF.Ceiling(aDisplay.LabelSize.X),
+                    (int)MathF.Ceiling(aDisplay.LabelSize.Y),
+                    false,
+                    SurfaceFormat.Color,
+                    DepthFormat.None,
+                    0,
+                    RenderTargetUsage.DiscardContents
+                );
+                Game1.SetRenderTarget(marqueeTarget);
+
+                SpriteBatch renderBatch = new(Game1.graphics.GraphicsDevice);
+                try
+                {
+                    renderBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp);
+                    Game1.graphics.GraphicsDevice.Clear(Color.Transparent);
+                    Utility.drawTextWithShadow(
+                        renderBatch,
+                        aDisplay.Label,
+                        Game1.smallFont,
+                        Vector2.Zero,
+                        Game1.textColor
+                    );
+                    renderBatch.End();
+                }
+                finally
+                {
+                    Game1.SetRenderTarget(wasRenderTarget);
+                    renderBatch.Dispose();
+                }
+            }
+            b.Draw(
+                marqueeTarget,
+                new Vector2(
+                    bounds.X + PaddingX + (ModSpritePicker.PADDING * 2 + 64) * 2,
+                    bounds.Y + PaddingY + ModSpritePicker.PADDING + 18
+                ),
+                new Rectangle(
+                    Math.Max(marqueeProg, 0),
+                    0,
+                    Math.Min(allowedWidth, marqueeTarget.Width - marqueeProg),
+                    marqueeTarget.Height
+                ),
+                Color.White,
+                0f,
+                Vector2.Zero,
+                1f,
+                SpriteEffects.None,
+                1f
+            );
+        }
+        else
+        {
+            Utility.drawTextWithShadow(
+                b,
+                aDisplay.Label,
+                Game1.smallFont,
+                new(
+                    bounds.X + PaddingX + (ModSpritePicker.PADDING * 2 + 64) * 2,
+                    bounds.Y + PaddingY + ModSpritePicker.PADDING + 18
+                ),
+                Game1.textColor
+            );
+        }
     }
 }
 
@@ -720,6 +825,14 @@ internal sealed class ModSpritePicker : IClickableMenu
 
     public override void performHoverAction(int x, int y)
     {
+        if (AtlasCurrIdx == -1)
+        {
+            foreach (RelativeCC relativeCC in AtlasPicks)
+            {
+                if ((relativeCC as AtlasPickCC)?.Hover(x, y) ?? false)
+                    break;
+            }
+        }
         hoverText = SubIconDisplay.Hover(x, y);
     }
 
