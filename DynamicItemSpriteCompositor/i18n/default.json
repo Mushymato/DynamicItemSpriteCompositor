@@ -4,7 +4,7 @@
   "config.SubIconDisplay.None.name": "Hidden",
   "config.SubIconDisplay.None.desc": "The sub-icon is not shown.",
   "config.SubIconDisplay.PackDefined.name": "Pack Defined",
-  "config.SubIconDisplay.PackDefined.desc": "The sub-icon is shown if a content pack defined them.",
+  "config.SubIconDisplay.PackDefined.desc": "The sub-icon is shown if a content pack special rules for the sub-icon.",
   "config.SubIconDisplay.Always.Name": "All Items",
   "config.SubIconDisplay.Always.desc": "The sub-icon is shown for all flavored items.",
 }

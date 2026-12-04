@@ -18,14 +18,14 @@ public sealed class ItemSpriteRuleAtlas
     public string LocalItemId { get; set; } = "0";
     public string? ConfigName { get; set; } = null;
     public int? ConfigIconSpriteIndex { get; set; } = null;
-    public string? ConfigSubIconItemId { get; set; } = "(O)390";
+    public string? ConfigSubIconItemId { get; set; } = null;
 
     [JsonConverter(typeof(SourceTexturesConverter))]
     public List<string> SourceTextures { get; set; } = [];
     public int? SourceSpritePerIndex { get; set; } = null;
     public List<SpriteIndexRule> Rules { get; set; } = [];
     public SubIconSourceMode SubIconSource = SubIconSourceMode.Preserve;
-    public float SubIconScale { get; set; } = 0;
+    public float SubIconScale { get; set; } = 0.5f;
     public Vector2 SubIconOffset { get; set; } = Vector2.Zero;
 
     private string? qId = null;

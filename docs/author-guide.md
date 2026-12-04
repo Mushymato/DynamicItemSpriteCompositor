@@ -29,7 +29,7 @@ Since the asset name is already your mod id, there's no real need to make the ke
 | `ConfigSubIconItemId` | string | `"(O)390"` (Stone) | When `SubIconScale` is set, this will be the item used for previewing in the config menu. |
 | `SourceTextures` | List<string> | _null_ | Source textures where your sprites are on. You can give multiple source texture options here, and DISCO will allow players to choose which option they want to use via in-game configuration menu. Comma separated strings are accepted, which also mean you can put content patcher tokens here too. |
 | `SourceSpritePerIndex` | uint | _null_ | This is used to set your expected sprite per index for the given source texture, must be 1 or greater. See [this section](#sprite-per-index) for more details. |
-| `SubIconScale` | float | 0 | A draw scale for a mini icon on top of the main item icon. When this is greater than zero, an icon of the item used to flavor this item is drawn on top. |
+| `SubIconScale` | float | 0.5 | A draw scale for a mini icon on top of the main item icon. When this is greater than zero, an icon of the item used to flavor this item is drawn on top. |
 | `SubIconOffset` | Vector2 | 0,0 | A draw offset for the sub icon. This is relative to the top left pixel of the icon. |
 | `Rules` | List<**SpriteIndexRule**> | List of rules used to pick dynamic sprite index. |
 
